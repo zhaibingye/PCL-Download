@@ -7,6 +7,9 @@ on:
       - 'online/**'
       - 'scripts/online/**'
       - '.github/workflows/online.yml'
+      - '.github/scripts/build_credentials.py'
+      - '.github/scripts/verify_build_credentials.ps1'
+      - 'tests/**'
       - 'docs/online-*.md'
       - 'Plain Craft Launcher 2/**'
       - 'PCLCS/**'
@@ -15,7 +18,7 @@ on:
   pull_request:
     paths: *online_paths
 
-# 测试包使用仓库内的公开配置，不发布 Release，不需要服务端或启动器凭据。
+# 仅在可信默认分支构建中注入启动器凭据；PR 和其他分支使用公开配置。工作流不发布 Release。
 permissions:
   contents: read
 
@@ -78,13 +81,30 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: 恢复依赖
         run: dotnet restore PCLCS/PCLCS.csproj
+      - name: 生成发布用构建凭据
+        if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        env:
+          PCL_MS_CLIENT_ID: ${{ secrets.PCL_MS_CLIENT_ID }}
+          PCL_CF_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
+        run: python .github/scripts/build_credentials.py
       - name: 编译 Windows 启动器（使用仓库内的 Help.zip）
         run: msbuild "Plain Craft Launcher 2/Plain Craft Launcher 2.vbproj" -p:Configuration=Release -verbosity:minimal -nologo
       - name: 打包联机测试版
         run: python scripts/online/package.py windows --launcher "Plain Craft Launcher 2/obj/Release/Plain Craft Launcher 2.exe" --out bin/online
+      - name: 解压并检查实际打包产物
+        run: Expand-Archive bin/online/PCL-Download-online-win-x64.zip "$env:RUNNER_TEMP/online-test"
+      - name: 验证包内微软与 CurseForge 凭据
+        if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        shell: powershell
+        env:
+          PCL_MS_CLIENT_ID: ${{ secrets.PCL_MS_CLIENT_ID }}
+          PCL_CF_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
+        run: .\.github\scripts\verify_build_credentials.ps1 -AssemblyPath "$env:RUNNER_TEMP/online-test/PCL-Download.exe"
+      - name: 清理生成的凭据源码
+        if: always()
+        run: python .github/scripts/build_credentials.py --clean
       - name: 在 Windows 上演练包内组件（不启动游戏或启动器）
         run: |
-          Expand-Archive bin/online/PCL-Download-online-win-x64.zip "$env:RUNNER_TEMP/online-test"
           go -C online build -mod=readonly -o "$env:RUNNER_TEMP/pcl-signal.exe" ./cmd/pcl-signal
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python online/smoke/loopback.py --signal "$env:RUNNER_TEMP/pcl-signal.exe" --helper "$env:RUNNER_TEMP/online-test/pcl-online.exe"
