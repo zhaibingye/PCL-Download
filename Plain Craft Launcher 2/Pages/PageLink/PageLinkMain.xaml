@@ -12,7 +12,12 @@
                     <StackPanel x:Name="PanSetup" Margin="0,18,0,0">
                         <TextBlock Text="房间服务地址" FontWeight="SemiBold"/>
                         <local:MyTextBox x:Name="TextServer" Margin="0,7,0,0" Height="30" MaxLength="512"
-                                         HintText="双方填写同一个地址，例如 wss://你的域名/ws"/>
+                                         HintText="域名，或完整地址 wss://你的域名/ws"/>
+                        <TextBlock x:Name="LabBuiltinServer" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{StaticResource ColorBrushGray3}"/>
+                        <WrapPanel Margin="0,8,0,0">
+                            <local:MyButton x:Name="BtnSaveServer" Width="116" Height="28" Margin="0,0,8,0" Text="保存为默认"/>
+                            <local:MyButton x:Name="BtnResetServer" Width="116" Height="28" Text="恢复内置默认"/>
+                        </WrapPanel>
                         <TextBlock Text="我是房主" FontWeight="SemiBold" Margin="0,18,0,4"/>
                         <TextBlock Text="在单人世界选择「对局域网开放」，只填写游戏显示的端口。" TextWrapping="Wrap"/>
                         <Grid Margin="0,8,0,0">
@@ -44,6 +49,7 @@
                             <local:MyTextBox x:Name="TextShare" IsReadOnly="True" IsUndoEnabled="False" Height="32" FontSize="15"/>
                             <local:MyButton x:Name="BtnCopy" Grid.Column="1" Margin="12,0,0,0" Height="32" Text="复制" ColorType="Highlight"/>
                         </Grid>
+                        <TextBlock x:Name="LabCurrentServer" Margin="0,9,0,0" TextWrapping="Wrap"/>
                         <TextBlock x:Name="LabHelp" Margin="0,9,0,0" TextWrapping="Wrap"/>
                         <TextBlock x:Name="LabPeers" Margin="0,10,0,0" TextWrapping="Wrap" LineHeight="23"/>
                         <TextBlock x:Name="LabSignal" TextWrapping="Wrap" Foreground="{StaticResource ColorBrushRedDark}"/>

@@ -5,6 +5,10 @@ Imports System.Text.RegularExpressions
 
 Public Class PageLinkMain
 
+    Private Const BuiltinServer As String = "wss://pcl2.yeranshuanghua.top/ws"
+    Private Const ServerSetting As String = "LinkDirectDefaultServer"
+    Private IsServerInitialized As Boolean
+
     '整个启动器只有一个联机会话。切换页面不终止它，退出按钮和主窗口关闭共用 TryExit。
     Private ActiveHelper As Process
     Private IsHosting As Boolean
@@ -15,6 +19,31 @@ Public Class PageLinkMain
     Private Sub ShowNotice(message As String)
         LabNotice.Text = message
         LabNotice.Visibility = If(String.IsNullOrEmpty(message), Visibility.Collapsed, Visibility.Visible)
+    End Sub
+
+    Private Sub InitializeServer() Handles Me.Loaded
+        '切换页面时保留未保存的临时地址；重开启动器才重新读取默认值。
+        If IsServerInitialized Then Return
+        TextServer.Text = If(ServerAddress(Settings.Get(Of String)(ServerSetting)), BuiltinServer)
+        LabBuiltinServer.Text = "内置服务器：" & BuiltinServer
+        IsServerInitialized = True
+    End Sub
+
+    Private Sub SaveDefaultServer() Handles BtnSaveServer.Click
+        Dim endpoint = ServerAddress(TextServer.Text)
+        If endpoint Is Nothing Then
+            ShowNotice("请输入有效的域名或 WSS 地址，再保存为默认。")
+            Return
+        End If
+        Settings.Set(ServerSetting, If(endpoint = BuiltinServer, "", endpoint))
+        TextServer.Text = endpoint
+        ShowNotice("已设为默认。下次打开启动器会自动填入。")
+    End Sub
+
+    Private Sub ResetDefaultServer() Handles BtnResetServer.Click
+        Settings.Reset(ServerSetting)
+        TextServer.Text = BuiltinServer
+        ShowNotice("已恢复内置默认服务器。")
     End Sub
 
     Private Sub CreateRoom() Handles BtnHost.Click
@@ -30,15 +59,20 @@ Public Class PageLinkMain
     End Sub
 
     Private Shared Function ServerAddress(raw As String) As String
+        Dim value = If(raw, "").Trim()
+        If value.Length = 0 OrElse value.Length > 512 OrElse Regex.IsMatch(value, "[\s\x00-\x1F\x7F""\\?#@]") Then Return Nothing
+        If Not value.Contains("://") Then value = "wss://" & value
         Dim endpoint As Uri = Nothing
-        If Not Uri.TryCreate(raw.Trim(), UriKind.Absolute, endpoint) Then Return Nothing
+        If Not Uri.TryCreate(value, UriKind.Absolute, endpoint) Then Return Nothing
         If String.IsNullOrEmpty(endpoint.Host) OrElse endpoint.UserInfo <> "" OrElse
-           endpoint.Query <> "" OrElse endpoint.Fragment <> "" OrElse endpoint.AbsolutePath <> "/ws" Then Return Nothing
+           endpoint.Query <> "" OrElse endpoint.Fragment <> "" OrElse
+           (endpoint.AbsolutePath <> "/ws" AndAlso endpoint.AbsolutePath <> "/") Then Return Nothing
         '只允许本机调试使用明文，公网地址始终使用 TLS。
         If endpoint.Scheme <> "wss" AndAlso
            Not (endpoint.Scheme = "ws" AndAlso (endpoint.Host = "127.0.0.1" OrElse endpoint.Host = "[::1]")) Then Return Nothing
         If endpoint.AbsoluteUri.Contains("""") OrElse endpoint.AbsoluteUri.Contains("\") Then Return Nothing
-        Return endpoint.AbsoluteUri
+        Dim normalized = endpoint.GetLeftPart(UriPartial.Authority) & "/ws"
+        Return If(normalized.Length <= 512, normalized, Nothing)
     End Function
 
     Private Async Sub StartSession(host As Boolean)
@@ -51,7 +85,7 @@ Public Class PageLinkMain
         End If
         Dim endpoint = ServerAddress(TextServer.Text)
         If endpoint Is Nothing Then
-            ShowNotice("请输入完整的房间服务地址，例如 wss://你的域名/ws，不要附带密码或查询参数。")
+            ShowNotice("请输入域名或完整的 WSS 地址，不要附带密码或查询参数。")
             Return
         End If
         Dim port As Integer
@@ -87,6 +121,7 @@ Public Class PageLinkMain
                 PanSetup.Visibility = Visibility.Collapsed
                 PanSession.Visibility = Visibility.Visible
                 LabSession.Text = If(host, "正在创建房间……", "正在与房主建立直连……")
+                LabCurrentServer.Text = "本次房间服务：" & endpoint
                 LabHelp.Text = If(host, "正在联系房间服务。", "如网络不支持直连，本次加入会失败，不会使用中继。")
                 LabSignal.Text = ""
                 LabPeers.Text = ""
