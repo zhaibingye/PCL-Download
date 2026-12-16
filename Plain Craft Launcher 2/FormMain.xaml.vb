@@ -11,6 +11,19 @@ Public Class FormMain
         Dim FeatureList As New List(Of KeyValuePair(Of Integer, String))
         '统计更新日志条目
         If BuildType = BuildTypes.Release Then
+            If LastVersion < 419 Then 'Release 2.99.1.1
+                FeatureCount += 1
+            End If
+            If LastVersion < 417 Then 'Release 2.99.1.0
+                FeatureList.Add(New KeyValuePair(Of Integer, String)(3, "优化：重做 PCL 的更新流程，以减少流量消耗、提高安全性"))
+                FeatureList.Add(New KeyValuePair(Of Integer, String)(2, "优化：增加签名校验、警告弹窗等，以提高安全性"))
+                FeatureList.Add(New KeyValuePair(Of Integer, String)(1, "修复：多个安全性优化与修复"))
+                FeatureCount += 16
+                BugCount += 10
+            End If
+            If LastVersion < 415 Then 'Release 2.99.0.1
+                FeatureList.Add(New KeyValuePair(Of Integer, String)(1, "优化：为设置更新添加部分黑名单"))
+            End If
             If LastVersion < 413 Then 'Release 2.99.0.0
                 FeatureList.Add(New KeyValuePair(Of Integer, String)(5, "恢复：Minecraft 下载、整合包安装，以及已安装实例的 MC 版本修改"))
             End If
@@ -103,6 +116,19 @@ Public Class FormMain
             '3：BUG+ IMP* FEAT-
             '2：BUG* IMP-
             '1：BUG-
+            If LastVersion < 420 Then 'Snapshot 2.99.1.1
+                FeatureCount += 1
+            End If
+            If LastVersion < 418 Then 'Snapshot 2.99.1.0
+                FeatureList.Add(New KeyValuePair(Of Integer, String)(3, "优化：重做 PCL 的更新流程，以减少流量消耗、提高安全性"))
+                FeatureList.Add(New KeyValuePair(Of Integer, String)(2, "优化：增加签名校验、警告弹窗等，以提高安全性"))
+                FeatureList.Add(New KeyValuePair(Of Integer, String)(1, "修复：多个安全性优化与修复"))
+                FeatureCount += 16
+                BugCount += 10
+            End If
+            If LastVersion < 416 Then 'Snapshot 2.99.0.1
+                FeatureList.Add(New KeyValuePair(Of Integer, String)(1, "优化：为设置更新添加部分黑名单"))
+            End If
             If LastVersion < 414 Then 'Snapshot 2.99.0.0
                 FeatureList.Add(New KeyValuePair(Of Integer, String)(5, "恢复：Minecraft 下载、整合包安装，以及已安装实例的 MC 版本修改"))
             End If
@@ -370,10 +396,6 @@ Public Class FormMain
         Resizer.addResizerRightDown(ResizerRB)
         Resizer.addResizerRightUp(ResizerRT)
         Resizer.addResizerUp(ResizerT)
-        'PLC 彩蛋
-        If RandomInteger(1, 1000) = 233 Then
-            ShapeTitleLogo.Data = New GeometryConverter().ConvertFromString("M26,29 v-25 h6 a7,7 180 0 1 0,14 h-6 M83,6.5 a10,11.5 180 1 0 0,18 M48,2.5 v24.5 h13.5")
-        End If
         '加载窗口
         ThemeRefreshMain()
         Try
@@ -447,10 +469,6 @@ Public Class FormMain
             End Try
             '上报
             Telemetry("启动")
-            '开源版本提示
-            If VersionBranchMain = "OpenSource" Then
-                MyMsgBox($"该版本中无法使用以下特性：{vbCrLf}- CurseForge API 调用：需要自行申请 API Key，然后添加到 ModSecret.vb 的开头{vbCrLf}- 正版登录：需要自行向微软申请 Client ID，然后添加到 ModSecret.vb 的开头{vbCrLf}- 更新与联网通知：避免滥用隐患{vbCrLf}- 主题切换：这是需要赞助解锁的纪念性质的功能，别让赞助者太伤心啦……{vbCrLf}- 百宝箱：开发早期往里面塞了些开发工具，整理起来太麻烦了……", "开源版本说明")
-            End If
         End Sub, "初始化", ThreadPriority.Lowest)
 
         Logger.Info($"第三阶段加载用时：{GetTimeMs() - ApplicationStartTick} ms")
@@ -744,7 +762,7 @@ Public Class FormMain
         '标题栏显示类型
         Select Case Settings.Get(Of Integer)("UiLogoType")
             Case 0 '无
-                ShapeTitleLogo.Visibility = Visibility.Collapsed
+                DefaultTitleLogo.Visibility = Visibility.Collapsed
                 LabTitleLogo.Visibility = Visibility.Collapsed
                 ImageTitleLogo.Visibility = Visibility.Collapsed
                 If Not IsNothing(FrmSetupUI) Then 'TODO: 和 FrmSetupUI 解耦
@@ -753,7 +771,7 @@ Public Class FormMain
                     FrmSetupUI.PanLogoChange.Visibility = Visibility.Collapsed
                 End If
             Case 1 '默认
-                ShapeTitleLogo.Visibility = Visibility.Visible
+                DefaultTitleLogo.Visibility = Visibility.Visible
                 LabTitleLogo.Visibility = Visibility.Collapsed
                 ImageTitleLogo.Visibility = Visibility.Collapsed
                 If Not IsNothing(FrmSetupUI) Then
@@ -762,7 +780,7 @@ Public Class FormMain
                     FrmSetupUI.PanLogoChange.Visibility = Visibility.Collapsed
                 End If
             Case 2 '文本
-                ShapeTitleLogo.Visibility = Visibility.Collapsed
+                DefaultTitleLogo.Visibility = Visibility.Collapsed
                 LabTitleLogo.Visibility = Visibility.Visible
                 ImageTitleLogo.Visibility = Visibility.Collapsed
                 If Not IsNothing(FrmSetupUI) Then
@@ -771,7 +789,7 @@ Public Class FormMain
                     FrmSetupUI.PanLogoChange.Visibility = Visibility.Collapsed
                 End If
             Case 3 '图片
-                ShapeTitleLogo.Visibility = Visibility.Collapsed
+                DefaultTitleLogo.Visibility = Visibility.Collapsed
                 LabTitleLogo.Visibility = Visibility.Collapsed
                 ImageTitleLogo.Visibility = Visibility.Visible
                 If Not IsNothing(FrmSetupUI) Then

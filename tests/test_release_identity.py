@@ -17,9 +17,15 @@ class ReleaseIdentityTests(unittest.TestCase):
         window = ET.parse(APP / "FormMain.xaml").getroot()
         self.assertEqual(window.attrib["Title"], PRODUCT)
         self.assertTrue(any(
-            element.attrib.get("Text") == "Download 修改版"
+            element.attrib.get("Text") == "PCL-Download"
+            and element.attrib.get(XAML_NAME) == "DefaultTitleLogo"
             for element in window.iter()
         ))
+
+    def test_startup_has_no_outdated_open_source_notice(self):
+        source = (APP / "FormMain.xaml.vb").read_text(encoding="utf-8-sig")
+        self.assertNotIn("开源版本说明", source)
+        self.assertIn("DefaultTitleLogo.Visibility = Visibility.Visible", source)
 
     def test_assembly_metadata_identifies_third_party(self):
         metadata = (APP / "My Project/AssemblyInfo.vb").read_text(encoding="utf-8-sig")

@@ -189,6 +189,9 @@ public sealed class McVersion {
         if (json["jar"] is JToken jarToken) return jarToken.ToString();
         // 从 jar 文件的 version.json 中获取版本号
         if (jarVersionJson?["name"] is JToken jarNameToken && jarNameToken.ToString() is { Length: < 32 } jarName) { // 因为 wiki 说这玩意儿可能是个 hash，虽然我没发现
+            // version.json 中的名字是 displayName（例如 "26.1 Snapshot 1"），这里尝试将它转换为 API 名（例如 "26.1-snapshot-1"），否则修改版本时会因匹配不到而报错
+            Match snapshotMatch = Regex.Match(jarName.Trim(), @"^((1|[2-9][0-9])\.[0-9]+(\.[0-9]+)?) Snapshot[ -]([1-9][0-9]*)$", RegexOptions.IgnoreCase);
+            if (snapshotMatch.Success) jarName = $"{snapshotMatch.Groups[1].Value}-snapshot-{snapshotMatch.Groups[4].Value}";
             Logger.Info($"从版本 jar 中的 version.json 获取到版本号：{jarName}");
             return jarName;
         }
