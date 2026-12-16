@@ -13,17 +13,17 @@
 
 ## Linux x86-64：单实例房间服务
 
-校验包后以非特权用户运行。下例让服务只监听本机，不要把 8080 或游戏端口对外开放。
+校验包后以非特权用户运行。下例让服务只监听本机，不要把 3010 或游戏端口对外开放。
 
 ```sh
 sha256sum -c pcl-signal-linux-amd64.tar.gz.sha256
 mkdir pcl-signal-test
 tar -xzf pcl-signal-linux-amd64.tar.gz -C pcl-signal-test
 cd pcl-signal-test
-./pcl-signal --listen 127.0.0.1:8080
+./pcl-signal --listen 127.0.0.1:3010
 ```
 
-另开终端运行 `curl -fsS http://127.0.0.1:8080/healthz`，应返回 `ok`。这只验证进程存活，不代表 WebSocket 握手或打洞成功。常驻服务可交给 systemd，指定无特权账户、固定的可执行文件绝对路径及 `Restart=on-failure`。
+另开终端运行 `curl -fsS http://127.0.0.1:3010/healthz`，应返回 `ok`。这只验证进程存活，不代表 WebSocket 握手或打洞成功。常驻服务可交给 systemd，指定无特权账户、固定的可执行文件绝对路径及 `Restart=on-failure`。
 
 ### 用 Caddy 提供 WSS
 
@@ -32,7 +32,7 @@ cd pcl-signal-test
 ```caddyfile
 rooms.example.com {
     handle /ws {
-        reverse_proxy 127.0.0.1:8080
+        reverse_proxy 127.0.0.1:3010
     }
     handle {
         respond 404
@@ -40,7 +40,7 @@ rooms.example.com {
 }
 ```
 
-Caddy 自动处理 WebSocket 升级。启动器填写 `wss://rooms.example.com/ws`，不加查询参数、邀请码或尾斜杠。明文 `ws://127.0.0.1:8080/ws` 只用于同一台电脑的本地调试。此接口面向原生启动器，不接受浏览器的 Origin 请求头。
+Caddy 自动处理 WebSocket 升级。启动器填写 `wss://rooms.example.com/ws`，不加查询参数、邀请码或尾斜杠。明文 `ws://127.0.0.1:3010/ws` 只用于同一台电脑的本地调试。此接口面向原生启动器，不接受浏览器的 Origin 请求头。
 
 - **Cloudflare 可选**：先用直连域名跑通，再按需启用普通橙云、WebSockets 和严格的源站 TLS 校验。信令路径不缓存，不设置需要浏览器交互的挑战。没有必要用 Spectrum、TURN 或代理游戏端口。反代升级、超时或重启可能断开信令，不应破坏已建立的游戏通道。
 - **容量与访问控制**：默认每进程最多 128 间房、512 条信令连接，每房最多 8 位好友。房间有效期 2 小时；进程内存不持久化，重启不会恢复房间。不要在没有共享房间状态的多个后端间轮询。服务没有账号系统，知道地址的人都能申请建房；公开前在可信入口按来源限速，限制并发并监测异常创建，不能把邀请码当作服务端准入控制。

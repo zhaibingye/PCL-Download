@@ -13,7 +13,7 @@ import (
 )
 
 func main() {
-	listen := flag.String("listen", "127.0.0.1:8080", "信令监听地址（生产环境请通过 WSS 反向代理）")
+	listen := flag.String("listen", "127.0.0.1:3010", "信令监听地址（生产环境请通过 WSS 反向代理）")
 	flag.Parse()
 	mux := http.NewServeMux()
 	mux.Handle("/ws", signalserver.New())
